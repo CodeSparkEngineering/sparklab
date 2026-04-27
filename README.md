@@ -1,96 +1,210 @@
-[![Build Status](https://travis-ci.com/gregstarr/pychop3d.svg?branch=master)](https://travis-ci.com/gregstarr/pychop3d)
-[![Coverage Status](https://coveralls.io/repos/github/gregstarr/pychop3d/badge.svg?branch=master)](https://coveralls.io/github/gregstarr/pychop3d?branch=master)
-# Chopper: Partitioning Models into 3D-Printable Parts
-(not my paper)
+<div align="center">
 
-### [Paper Link](Matusik_Chopper.pdf)
+<img src="frontend/public/logo1.jpg" alt="SparkLab" width="120" height="120" style="border-radius:24px;" />
 
-## Docker Setup
+# ✨ SparkLab
 
-For seamless Docker setup Dockerfile is provided as well as [Vscode Devcontainer Support](https://code.visualstudio.com/docs/remote/containers) 
+**Particione modelos 3D em peças imprimíveis — com auto-encaixes e assistente Gemini AI.**
 
-## Windows Setup
-*NOTE: Must use python 3.7*
+[![License: MIT](https://img.shields.io/badge/License-MIT-orange.svg)](LICENSE)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.136-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
+[![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://python.org)
+[![Gemini](https://img.shields.io/badge/AI-Gemini%202.5%20Flash-4285F4?logo=google)](https://ai.google.dev/)
+[![Three.js](https://img.shields.io/badge/3D-Three.js-000?logo=three.js)](https://threejs.org/)
 
-##### download and install Blender 2.79b
-https://download.blender.org/release/Blender2.79/blender-2.79-windows64.msi
+[Demo local](#-quick-start) · [Funcionalidades](#-funcionalidades) · [Stack](#-stack) · [Como funciona](#-como-funciona) · [Créditos](#-créditos)
 
-I think you can download any version 2.79 or higher, but I know it works
-with 2.79b
-##### clone repo 
-`> git clone https://github.com/gregstarr/pychop3d.git`
-##### enter directory 
-`> cd pychop3d`
-##### create and activate environment
-For venv:
+</div>
+
+---
+
+<img src="docs/screenshots/home.png" alt="SparkLab home" />
+
+## 🎯 O problema
+
+Sua impressora 3D tem **256 × 256 × 256 mm** mas o modelo que você quer imprimir não cabe? **SparkLab** corta o STL automaticamente em peças que cabem, adiciona pinos de encaixe nas faces de corte, e te entrega tudo pronto pra fatiar.
+
+## ✨ Funcionalidades
+
+- 🪓 **Particionamento automático** — algoritmo *beam search* sobre planos de corte (paper Matusik Chopper, MIT)
+- 🔗 **Auto-conectores** — *simulated annealing* posiciona pinos cúbicos com tolerância configurável
+- 🧠 **Assistente Gemini AI** — descreve seu objetivo em PT-BR e a IA ajusta os parâmetros via *function calling*
+- 🎭 **Visualizador 3D nativo** — Three.js com OrbitControls, ambient occlusion, grid infinito
+- 📊 **Análise de malha** — vértices, faces, dimensões, watertight check, body count
+- 🚦 **Progresso ao vivo** — Server-Sent Events do backend pro frontend, stepper visual com 6 etapas
+- 📜 **Histórico** — todos os jobs anteriores com download em ZIP
+- 🖨️ **Presets prontos** — Bambu Lab P1S/X1C, A1, A1 mini, Prusa MK4, Ender 3, Voron 2.4
+- 🌗 **Dark mode automático** + design totalmente responsivo
+
+## 📸 Galeria
+
+| Análise + parâmetros | Documentação | Histórico |
+|---|---|---|
+| <img src="docs/screenshots/home.png" width="280"/> | <img src="docs/screenshots/about.png" width="280"/> | <img src="docs/screenshots/history.png" width="280"/> |
+
+## 🚀 Quick Start
+
+### Pré-requisitos
+
+- **Python 3.13+** (recomendado, suportado também 3.10+)
+- **Node.js 20+** (testado com 22)
+- **Blender** (opcional — só pra `test_preprocessing_decimate`)
+- **Chave da API Gemini** (opcional — pra ativar o chat IA): pegue grátis em [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
+
+### Instalação
+
+```bash
+# 1. Clone
+git clone https://github.com/CodeSparkEngineering/sparklab.git
+cd sparklab
+
+# 2. Backend (Python)
+python3 -m venv venv
+./venv/bin/pip install -r requirements.txt
+./venv/bin/pip install fastapi 'uvicorn[standard]' python-multipart sse-starlette \
+                       python-dotenv google-genai manifold3d
+
+# 3. Frontend (Node)
+cd frontend
+npm install
+cd ..
+
+# 4. (Opcional) Gemini AI
+echo "GEMINI_API_KEY=sua-chave-aqui" > .env
+
+# 5. Subir os dois servers de uma vez
+./start.sh
 ```
-> python -m venv venv
-> venv\Scripts\activate
-```
-For Anaconda:
-```
-> conda create -n pychop3d python=3.7
-> conda activate pychop3d
-```
-##### update pip
-`> python -m pip install --upgrade pip`
-##### install packages 
-`> pip install -r windows_requirements.txt`
 
-## Usage
-##### Try the example (this uses bunny_config.yml) 
-`python main.py`
-##### Try out your own STLs by creating a configuration YAML and passing it to main
-`> python main.py -c my_config.yml`
+Pronto:
+- 🎨 **Interface:** http://localhost:3000
+- 📚 **API docs:** http://localhost:8000/docs
+- 💚 **Health:** http://localhost:8000/api/health
 
-*NOTE: you may have to add the pychop3d directory to your PYTHONPATH environment variable using:*
-```
-> set PYTHONPATH=C:\path\to\pychop3d
+### Modo manual (terminais separados)
+
+```bash
+# Terminal 1 — backend
+PYTHONPATH=$PWD ./venv/bin/python -m uvicorn api.main:app --reload
+
+# Terminal 2 — frontend
+cd frontend && npm run dev
 ```
 
-### Main Configuration Options
-* beam_width: increasing this will cause the process to take longer but will (in theory) 
-make the output better
-* connector_diameter: side length of the connector pegs (cubes)
-* connector_spacing: minimum distance between adjacent connectors
-* connector_tolerance: extra side length for the 'slots'
-* mesh: file path to stl, can also override this on command line in main.py
-* part_separation: experimental feature, sometimes helps, sometimes hurts
-* printer_extents:  volume of your cartesian printer (currently do not support delta-style printers)
-* directory: directory where the output stls, config file, and save progress will be stored a new 
-directory will be created within this directory with the 'name' and the datetime string
-* name: name of job, this will influence what the name of the output directory is
-* plane_spacing: how many planes to consider for each normal, increasing this will cause the process 
-to take longer but will possibly make the output better
+## 🏗️ Stack
 
-See bunny_config.yml or shoerack_config.yml for examples
+| Camada | Tecnologias |
+|---|---|
+| **Frontend** | Next.js 16 · React 19 · TypeScript · Tailwind v4 · shadcn-style components · Radix UI |
+| **3D** | Three.js · `@react-three/fiber` · `@react-three/drei` · STLLoader |
+| **State** | Zustand · Sonner (toasts) · `react-dropzone` |
+| **Backend** | FastAPI 0.136 · Uvicorn · `sse-starlette` · `python-dotenv` |
+| **Algoritmo** | pychop3d · NumPy · trimesh 4 · manifold3d · scipy · networkx |
+| **AI** | google-genai SDK · Gemini 2.5 Flash · Function Calling |
 
-## Gallery
+## 🏛️ Arquitetura
 
-#### Bunny
+```mermaid
+graph LR
+    A[Usuário] -->|Drag & drop STL| B[Next.js<br/>localhost:3000]
+    B -->|POST /api/analyze| C[FastAPI<br/>localhost:8000]
+    B -->|POST /api/chop| C
+    C -->|Background| D[pychop3d<br/>beam search]
+    D -->|Boolean ops| E[manifold3d]
+    C -.->|SSE progress| B
+    B -->|Three.js render| A
+    B -.->|Chat| F[Gemini 2.5 Flash<br/>function calling]
+    F -.->|update_params| B
+```
 
-Takes about 2 minutes
+## 🔬 Como funciona
 
-<p float="left">
-    <img src="images/process1.png" width="200"/>
-    <img src="images/process2.png" width="200"/>
-    <img src="images/process3.png" width="200"/>
-    <img src="images/process4.jpg" width="400"/>
-    <img src="images/process5.jpg" width="250"/>
-</p>
+1. **Análise da malha** — `trimesh` extrai vértices, faces, dimensões e checa se é watertight
+2. **Beam search** — explora árvores BSP candidatas (planos de corte), avalia em função do volume da impressora, fragilidade, simetria e número de peças
+3. **Posicionamento de conectores** — *simulated annealing* (100 mil iterações) escolhe a melhor combinação de pinos minimizando colisões
+4. **Boolean operations** — `manifold3d` adiciona pinos numa peça e subtrai slots na peça vizinha
+5. **Exportação** — STLs prontos pra importar em Bambu Studio / Cura / PrusaSlicer
 
-#### Table:
+### Parâmetros principais
 
-<img src="images/table.jpg" width="300"/>
+| Parâmetro | Faixa típica | O que muda |
+|---|---|---|
+| `connector_diameter` | 5–12 mm | Robustez do encaixe |
+| `connector_spacing` | 8–15 mm | Distância mínima entre pinos |
+| `connector_tolerance` | 0.3–1.0 mm | Folga (0.3 = apertado, 0.8+ = folgado) |
+| `beam_width` | 1–10 | Qualidade × tempo (3 é bom default) |
+| `scale_factor` | 0.1–5 | Multiplicador antes do corte |
 
-#### Shoerack
+## 📁 Estrutura
 
-Takes about 45 minutes
+```
+sparklab/
+├── api/                     ← Backend FastAPI
+│   └── main.py              ← Endpoints + SSE + Gemini chat
+├── pychop3d/                ← Biblioteca de corte (algoritmo)
+│   ├── search.py
+│   ├── connector.py
+│   ├── bsp_tree.py
+│   └── ...
+├── frontend/                ← UI Next.js
+│   └── src/
+│       ├── app/             ← Rotas (/, /history, /about)
+│       ├── components/      ← StlViewer, ParamsPanel, AIChat, etc.
+│       ├── components/ui/   ← shadcn-style primitives
+│       └── lib/             ← API client, Zustand store
+├── examples/                ← STLs e configs prontos
+├── output/                  ← Jobs gerados (gitignored)
+├── app.py                   ← Gradio fallback (lightweight)
+├── start.sh                 ← Sobe os dois servers
+└── requirements.txt
+```
 
-<p float="left">
-    <img src="images/shoerack1.PNG" width="200"/>
-    <img src="images/shoerack2.PNG" width="200"/>
-    <img src="images/shoerack3.PNG" width="200"/>
-    <img src="images/shoerack4.jpg" width="200"/>
-    <img src="images/shoerack5.jpg" width="200"/>
-</p>
+## 🧪 Testes
+
+```bash
+PYTHONPATH=$PWD ./venv/bin/pytest test/
+```
+
+22 passam, 1 falha por dependência externa (Blender) — esperado.
+
+## 🤖 Configurando a IA
+
+1. Pegue uma chave em https://aistudio.google.com/apikey
+2. `echo "GEMINI_API_KEY=sua-chave" > .env`
+3. Reinicie o backend
+
+Exemplos de uso no chat:
+- *"Quero esta peça bem resistente"* → ajusta `connector_diameter` pra cima
+- *"Configure pra qualidade máxima"* → aumenta `beam_width` pra 7-10
+- *"Tenho uma A1 mini"* → muda volume pra 180×180×180
+- *"Encaixe muito apertado"* → aumenta `connector_tolerance`
+
+## 🎨 Design
+
+Tema **orange/amber** com gradientes, sombras coloridas e dark mode automático. Componentes Radix UI estilizados manualmente seguindo o padrão shadcn — sem dependência de UI library terceira.
+
+## 📜 Créditos
+
+Baseado no paper **[Chopper: Partitioning Models into 3D-Printable Parts](https://groups.csail.mit.edu/manip/pubs/Chopper_SIGGRAPH_2012.pdf)** de Luo, Baran, Rusinkiewicz e Matusik (MIT, SIGGRAPH 2012).
+
+Algoritmo Python implementado por **[Greg Starr](https://github.com/gregstarr)** em [`pychop3d`](https://github.com/gregstarr/pychop3d) — todo o crédito da implementação core é dele.
+
+**SparkLab** adiciona:
+- Backend FastAPI com SSE
+- Frontend moderno em Next.js 16
+- Visualizador 3D com Three.js
+- Integração Gemini AI com function calling
+- Dropzone, animações, dark mode
+
+## 📄 Licença
+
+MIT — veja [LICENSE](LICENSE).
+
+---
+
+<div align="center">
+
+Construído com ☀️ para a comunidade maker.
+
+</div>
