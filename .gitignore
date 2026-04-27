@@ -4,6 +4,18 @@ profile
 .pytest_cache
 pychop3d/__pycache__
 
+# SparkLab — runtime artifacts
+uploads/
+api/__pycache__/
+
+# Next.js / Node
+frontend/node_modules/
+frontend/.next/
+frontend/.turbo/
+frontend/out/
+frontend/.vercel/
+frontend/next-env.d.ts
+
 web_scraper
 debug
 

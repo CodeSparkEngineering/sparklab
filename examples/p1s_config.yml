@@ -1,0 +1,13 @@
+beam_width: 3
+connector_diameter: 8
+connector_spacing: 10
+connector_tolerance: 0.5
+mesh: "examples/Bunny-LowPoly.stl"
+part_separation: true
+printer_extents:
+- 256.0
+- 256.0
+- 256.0
+directory: "output"
+name: "p1s_job"
+scale_factor: 1
